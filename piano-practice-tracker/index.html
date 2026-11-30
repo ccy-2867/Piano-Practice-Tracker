@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Clavier — Piano Practice Tracker</title>
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Clavier" />
+  <meta name="theme-color" content="#FAF8F5" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>🎹 Clavier</h1>
+        <p>Piano Practice &amp; Repertoire</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="themeToggleBtn" class="btn-secondary btn-sm" aria-label="Toggle theme">🌙 Dark</button>
+        <button id="quickLogBtn" class="btn-primary btn-sm">+ Log Practice</button>
+      </div>
+    </header>
+
+    <!-- TAB 1: PRACTICE -->
+    <main id="tab-practice" class="tab-panel">
+      <section id="statsGrid" class="stats-grid"></section>
+
+      <div class="section-title">
+        <span>Currently Practicing</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="addPracticePieceBtn" class="btn-primary btn-sm">+ Add Piece</button>
+          <button id="copySummaryBtn" class="btn-secondary btn-sm">📋 Copy Report for Coach</button>
+        </div>
+      </div>
+      <div id="activePiecesList"></div>
+    </main>
+
+    <!-- TAB 2: LIBRARY -->
+    <section id="tab-library" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header" style="margin-bottom:8px">
+          <div>
+            <strong style="font-size:1.05rem">Composer Repertoire Library</strong>
+            <div class="piece-meta" id="libCount">Loading...</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button id="libExpandAllBtn" class="btn-secondary btn-sm">Expand All</button>
+            <button id="libCollapseAllBtn" class="btn-secondary btn-sm">Collapse All</button>
+            <button id="openCustomPieceBtn" class="btn-primary btn-sm">+ Custom Piece</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input id="libSearch" type="search" placeholder="Search piece or opus..." />
+          <select id="libComposer">
+            <option value="" selected>Select Composer</option>
+            <option value="all">All Composers</option>
+          </select>
+          <select id="libGenre">
+            <option value="all">All Genres</option>
+          </select>
+          <select id="libStatus">
+            <option value="all">All Statuses</option>
+            <option value="none">Not started</option>
+            <option value="learning">Learning</option>
+            <option value="polishing">Polishing</option>
+            <option value="mastered">Performance Ready</option>
+          </select>
+          <select id="libGrade">
+            <option value="all">All Levels</option>
+            <option value="beginner">Beginner (Gr. 1–3)</option>
+            <option value="intermediate">Intermediate (Gr. 4–6)</option>
+            <option value="advanced">Advanced (Gr. 7–9)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="libraryList"></div>
+    </section>
+
+    <!-- TAB 3: MY REPERTOIRE (Learning / Polishing / Performance Ready) -->
+    <section id="tab-repertoire" class="tab-panel hidden">
+      <div class="card">
+        <div class="card-header" style="margin-bottom:10px">
+          <div>
+            <strong style="font-size:1.05rem">My Repertoire</strong>
+            <div class="piece-meta" id="repCount">0 pieces</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button id="repExpandAllBtn" class="btn-secondary btn-sm">Expand All</button>
+            <button id="repCollapseAllBtn" class="btn-secondary btn-sm">Collapse All</button>
+          </div>
+        </div>
+        <div id="repFilterChips" class="chip-group">
+          <button type="button" class="chip selected" data-rep-status="all">All</button>
+          <button type="button" class="chip" data-rep-status="learning">Learning</button>
+          <button type="button" class="chip" data-rep-status="polishing">Polishing</button>
+          <button type="button" class="chip" data-rep-status="mastered">Performance Ready</button>
+        </div>
+      </div>
+      <div id="repertoireList"></div>
+    </section>
+
+    <!-- TAB 4: GOALS & HISTORY -->
+    <section id="tab-goals" class="tab-panel hidden">
+      <div class="card">
+        <h2 class="section-title" style="margin-bottom:8px">Daily Practice Goal</h2>
+        <div style="display:flex;gap:10px;align-items:center">
+          <input id="dailyGoalInput" type="number" min="10" step="5" style="max-width:140px" />
+          <span class="piece-meta">minutes per day</span>
+          <button id="saveDailyGoalBtn" class="btn-primary btn-sm">Save</button>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <span>Piece Milestones</span>
+        <button id="openGoalModalBtn" class="btn-primary btn-sm">+ Add Milestone</button>
+      </div>
+      <div id="pieceGoalsList" style="margin-bottom:20px"></div>
+
+      <div class="section-title">
+        <span>Recent Practice History</span>
+        <div style="display:flex;gap:8px">
+          <button id="exportBackupBtn" class="btn-secondary btn-sm">Export Backup</button>
+          <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer">
+            Import
+            <input id="importBackupInput" type="file" accept=".json" style="display:none" />
+          </label>
+        </div>
+      </div>
+      <div id="sessionHistoryList"></div>
+    </section>
+  </div>
+
+  <!-- Back to Top Floating Button -->
+  <button id="backToTopBtn" class="back-to-top hidden" aria-label="Back to top">↑ Top</button>
+
+  <!-- Bottom iOS-style Tab Bar -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-item active" data-tab="practice">
+      <span class="nav-icon">🎹</span>
+      <span>Practice</span>
+    </button>
+    <button class="nav-item" data-tab="repertoire">
+      <span class="nav-icon">🎵</span>
+      <span>Repertoire</span>
+    </button>
+    <button class="nav-item" data-tab="library">
+      <span class="nav-icon">🎼</span>
+      <span>Library</span>
+    </button>
+    <button class="nav-item" data-tab="goals">
+      <span class="nav-icon">🎯</span>
+      <span>Goals &amp; Log</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: Log Practice Session -->
+  <div id="logModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2 class="section-title">Log Practice Session</h2>
+      <div class="form-group">
+        <label for="logPieceSelect">Piece</label>
+        <select id="logPieceSelect"></select>
+      </div>
+      <div class="form-group">
+        <label for="logDuration">Duration (min)</label>
+        <input id="logDuration" type="number" min="1" value="30" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="logDateStarted">Day Started Practicing</label>
+          <input id="logDateStarted" type="date" />
+        </div>
+        <div class="form-group">
+          <label for="logDateCompleted">Day Performance Ready</label>
+          <input id="logDateCompleted" type="date" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="logNotes">Notes / Trouble Spots</label>
+        <textarea id="logNotes" placeholder="e.g. Bars 24-32 left hand leaps still tense..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn-secondary" data-close-modal="logModal">Cancel</button>
+        <button id="saveLogBtn" class="btn-primary">Save Session</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Piece Details -->
+  <div id="pieceModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2 id="editPieceTitle" class="section-title">Piece Details</h2>
+      <input type="hidden" id="editPieceId" />
+      <div class="form-group">
+        <label for="editPieceStatus">Status</label>
+        <select id="editPieceStatus">
+          <option value="none">Not started</option>
+          <option value="learning">Learning</option>
+          <option value="polishing">Polishing</option>
+          <option value="mastered">Performance Ready</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="editPieceStarted">Day Started Practicing</label>
+          <input id="editPieceStarted" type="date" />
+        </div>
+        <div class="form-group">
+          <label for="editPieceCompleted">Day Performance Ready</label>
+          <input id="editPieceCompleted" type="date" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="editPieceNotes">Practice Notes</label>
+        <textarea id="editPieceNotes" placeholder="Measure numbers, fingering reminders..."></textarea>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn-secondary" data-close-modal="pieceModal">Cancel</button>
+        <button id="savePieceBtn" class="btn-primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Manually Add Piece to Currently Practicing -->
+  <div id="addPracticeModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2 class="section-title">Add Piece to Currently Practicing</h2>
+      <div class="form-group">
+        <label for="addPracticeComposer">Composer</label>
+        <select id="addPracticeComposer"></select>
+      </div>
+      <div class="form-group">
+        <label for="addPracticePiece">Piece</label>
+        <select id="addPracticePiece"></select>
+      </div>
+      <div class="form-group">
+        <label for="addPracticeStatus">Status</label>
+        <select id="addPracticeStatus">
+          <option value="learning">Learning</option>
+          <option value="polishing">Polishing</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn-secondary" data-close-modal="addPracticeModal">Cancel</button>
+        <button id="saveAddPracticeBtn" class="btn-primary">Add to Practicing</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Custom Piece -->
+  <div id="customModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2 class="section-title">Add Custom Piece</h2>
+      <div class="form-group">
+        <label for="customComposer">Composer</label>
+        <select id="customComposer"></select>
+      </div>
+      <div class="form-group">
+        <label for="customTitle">Piece Title &amp; Opus/Catalog No.</label>
+        <input id="customTitle" type="text" placeholder="e.g. Ballade No. 4 in F Minor, Op. 52" />
+      </div>
+      <div class="form-group">
+        <label for="customGrade">Difficulty Grade (1–9)</label>
+        <input id="customGrade" type="number" min="1" max="9" value="5" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn-secondary" data-close-modal="customModal">Cancel</button>
+        <button id="saveCustomBtn" class="btn-primary">Add Piece</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Piece Goal -->
+  <div id="goalModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <h2 class="section-title">Add Piece Milestone</h2>
+      <div class="form-group">
+        <label for="goalPieceSelect">Piece</label>
+        <select id="goalPieceSelect"></select>
+      </div>
+      <div class="form-group">
+        <label for="goalDesc">Milestone</label>
+        <input id="goalDesc" type="text" placeholder="e.g. Play hands together cleanly from bars 1-32" />
+      </div>
+      <div class="form-group">
+        <label for="goalDueDate">Target Date (optional)</label>
+        <input id="goalDueDate" type="date" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button class="btn-secondary" data-close-modal="goalModal">Cancel</button>
+        <button id="saveGoalBtn" class="btn-primary">Add Milestone</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
